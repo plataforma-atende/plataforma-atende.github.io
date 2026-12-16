@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="plataforma-versao" content="2026-12-16-1">
+<title>Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+Display:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--cor:#2B2A28;--cor2:#8A6A4F;--acento:#D9A441;--fundo:#F6F2EC;--tinta:#1d1c1a;--suave:#6b6660;--linha:#e3ddd3;--card:#fff;--erro:#b3261e;--ok:#1e7a46}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--fundo);color:var(--tinta)}
+  h1,h2,h3{font-family:"Noto Serif Display",Georgia,serif;font-weight:400;margin:0}
+  a{color:var(--cor2)}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--linha);background:var(--card);color:var(--tinta);padding:9px 14px}
+  button.pri{background:var(--cor);border-color:var(--cor);color:#fff}
+  button.pri:hover{filter:brightness(1.15)}
+  button.leve{background:transparent;border-color:transparent;color:var(--suave);padding:6px 8px}
+  button:disabled{opacity:.5;cursor:default}
+  input,select,textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff;color:var(--tinta)}
+  textarea{min-height:70px;resize:vertical}
+  label{display:block;font-size:12px;font-weight:600;color:var(--suave);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  .wrap{max-width:980px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:20px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .muted{color:var(--suave)}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:#efe9df;color:var(--suave)}
+  .tag.ativa{background:#e3f2e8;color:var(--ok)} .tag.pausada{background:#fbe9e7;color:var(--erro)} .tag.implantacao{background:#fff3d6;color:#8a5a00}
+  .msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14px}
+  .msg.ok{background:#e3f2e8;color:var(--ok)} .msg.erro{background:#fbe9e7;color:var(--erro)}
+  /* entrada */
+  #entrar{min-height:100vh;display:grid;place-items:center;padding:20px;background:#15161a;color:#eee}
+  #entrar .box{width:100%;max-width:380px;background:#1e2026;border:1px solid #2c2f37;border-radius:18px;padding:28px}
+  #entrar h1{font-size:28px;margin-bottom:6px;color:#fff}
+  #entrar label{color:#9aa0aa} #entrar input{background:#15161a;border-color:#2c2f37;color:#fff}
+  #entrar button.pri{width:100%;margin-top:16px;background:#f2f2f2;border-color:#f2f2f2;color:#15161a}
+  /* topo */
+  header.topo{background:var(--cor);color:#fff}
+  header.topo .wrap{display:flex;align-items:center;gap:14px;padding-top:14px;padding-bottom:14px}
+  header.topo .logo{width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-family:"Noto Serif Display",serif;font-size:20px;overflow:hidden;flex:none}
+  header.topo .logo img{width:100%;height:100%;object-fit:contain}
+  header.topo h1{font-size:22px;color:#fff}
+  header.topo .dir{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+  header.topo button{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;padding:6px 11px}
+  header.topo .acento{height:3px;background:var(--acento)}
+  nav.abas{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  nav.abas button{background:transparent;border-color:transparent;color:var(--suave)}
+  nav.abas button.on{background:var(--card);border-color:var(--linha);color:var(--tinta);font-weight:600}
+  .linha-item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--linha)}
+  .linha-item:first-child{border-top:0}
+  .rep{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0;background:#fcfbf8}
+  .acoes{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .cores{display:flex;gap:10px} .cores input[type=color]{width:52px;height:40px;padding:3px}
+  .empresa-card{display:flex;gap:12px;align-items:center;cursor:pointer}
+  .empresa-card .bol{width:40px;height:40px;border-radius:10px;flex:none}
+  .vazio{text-align:center;padding:30px;color:var(--suave)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- Entrada -->
+<section id="entrar" hidden>
+  <div class="box">
+    <h1>Entrar</h1>
+    <p style="color:#9aa0aa;margin:0 0 8px">Digite seu e-mail. Enviamos um link de acesso, sem senha.</p>
+    <form id="fEntrar">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" required autocomplete="email" placeholder="voce@empresa.com.br">
+      <button class="pri" type="submit">Enviar link de acesso</button>
+    </form>
+    <div id="entrarMsg"></div>
+  </div>
+</section>
+
+<!-- Carregando -->
+<section id="carregando" class="wrap vazio">Carregando…</section>
+
+<!-- Plataforma (administrador) -->
+<section id="plataforma" hidden>
+  <header class="topo" style="--cor:#15161a">
+    <div class="wrap">
+      <div class="logo">◆</div>
+      <div><h1>Painel da plataforma</h1><div style="opacity:.7;font-size:13px">Clientes e implantação</div></div>
+      <div class="dir"><span class="quem"></span><button data-sair>Sair</button></div>
+    </div>
+    <div class="acento" style="background:#8a8f98"></div>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="font-size:22px">Empresas</h2>
+        <span class="muted" id="contaEmpresas"></span>
+        <button class="pri" style="margin-left:auto" id="bNova">+ Cadastrar cliente</button>
+      </div>
+      <div id="listaEmpresas" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="cNova" hidden>
+      <h2 style="font-size:22px">Cadastrar cliente</h2>
+      <p class="muted" style="margin:4px 0 0">Cria a conta da empresa (em implantação) e dá acesso ao dono. O resto da ficha ele ou você completam no painel da empresa.</p>
+      <form id="fNova">
+        <div class="grid">
+          <div><label>Nome da empresa</label><input name="nome" required placeholder="Ex.: Aurora Planejados"></div>
+          <div><label>Endereço curto (sem espaço)</label><input name="slug" required pattern="[a-z0-9-]{3,40}" placeholder="ex.: aurora"></div>
+          <div><label>WhatsApp da empresa</label><input name="whatsapp" placeholder="27999999999"></div>
+          <div><label>Cidade / UF</label><input name="cidade" placeholder="Vitória - ES"></div>
+        </div>
+        <div class="grid">
+          <div><label>Nome do dono</label><input name="dono_nome" required></div>
+          <div><label>E-mail do dono (login)</label><input name="dono_email" type="email" required></div>
+          <div><label>WhatsApp do dono</label><input name="dono_whats" placeholder="27999999999"></div>
+        </div>
+        <label>Módulos</label>
+        <div class="grid" id="novaMods"></div>
+        <div class="acoes"><button type="button" class="leve" id="bCancelaNova">Cancelar</button><button class="pri" type="submit">Criar conta</button></div>
+        <div id="novaMsg"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Empresa -->
+<section id="empresa" hidden>
+  <header class="topo">
+    <div class="wrap">
+      <div class="logo" id="eLogo"></div>
+      <div><h1 id="eNome"></h1><div style="opacity:.75;font-size:13px" id="eSub"></div></div>
+      <div class="dir"><button id="bVoltar" hidden>← Empresas</button><span class="quem"></span><button data-sair>Sair</button></div>
+    </div>
+    <div class="acento"></div>
+  </header>
+  <div class="wrap">
+    <nav class="abas" id="abas">
+      <button data-aba="inicio" class="on">Início</button>
+      <button data-aba="ficha">Ficha da empresa</button>
+      <button data-aba="catalogo">Serviços</button>
+      <button data-aba="atendimento">Atendimento</button>
+      <button data-aba="equipe">Equipe</button>
+      <button data-aba="plano" data-admin hidden>Plano e módulos</button>
+    </nav>
+
+    <div data-painel="inicio">
+      <div class="card"><h2 style="font-size:22px" id="olaTitulo"></h2><p class="muted" id="olaTexto" style="margin:6px 0 0"></p></div>
+      <div class="grid" id="resumo"></div>
+    </div>
+
+    <div data-painel="ficha" hidden>
+      <form class="card" id="fFicha">
+        <h2 style="font-size:22px">Ficha da empresa</h2>
+        <div class="grid">
+          <div><label>Nome da empresa</label><input name="nome" required></div>
+          <div><label>Razão social</label><input name="razao_social"></div>
+          <div><label>CNPJ ou CPF</label><input name="documento"></div>
+        </div>
+        <h3 style="font-size:18px;margin-top:18px">Contato</h3>
+        <div class="grid">
+          <div><label>WhatsApp</label><input name="c_whatsapp"></div>
+          <div><label>E-mail</label><input name="c_email" type="email"></div>
+          <div><label>Instagram</label><input name="c_instagram"></div>
+          <div><label>Site</label><input name="c_site"></div>
+        </div>
+        <div class="grid">
+          <div style="grid-column:span 2"><label>Endereço</label><input name="c_endereco"></div>
+          <div><label>Cidade</label><input name="c_cidade"></div>
+          <div><label>UF</label><input name="c_uf" maxlength="2"></div>
+        </div>
+        <h3 style="font-size:18px;margin-top:18px">Funcionamento</h3>
+        <label>Dias de atendimento</label>
+        <div id="dias" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <div class="grid">
+          <div><label>Abre</label><input name="f_abre" type="time"></div>
+          <div><label>Fecha</label><input name="f_fecha" type="time"></div>
+          <div><label>Sábado fecha às</label><input name="f_sabado_fecha" type="time"></div>
+        </div>
+        <h3 style="font-size:18px;margin-top:18px">Marca</h3>
+        <div class="grid">
+          <div><label>Logo (endereço da imagem)</label><input name="m_logo" placeholder="https://…/logo.png"></div>
+          <div><label>Cores (principal · secundária · destaque · fundo)</label>
+            <div class="cores"><input type="color" name="m_cor_principal"><input type="color" name="m_cor_secundaria"><input type="color" name="m_cor_acento"><input type="color" name="m_fundo"></div></div>
+        </div>
+        <div class="acoes"><button class="pri" type="submit">Salvar ficha</button></div>
+        <div data-msg></div>
+      </form>
+    </div>
+
+    <div data-painel="catalogo" hidden>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px"><h2 style="font-size:22px">Serviços e produtos</h2><button style="margin-left:auto" id="bAddServ">+ Serviço</button></div>
+        <p class="muted" style="margin:4px 0 0">É daqui que a assistente, o agendamento, o orçamento e o contrato tiram as informações.</p>
+        <div id="listaServ"></div>
+        <div class="acoes"><button class="pri" id="bSalvaServ">Salvar serviços</button></div>
+        <div data-msg></div>
+      </div>
+    </div>
+
+    <div data-painel="atendimento" hidden>
+      <div class="card">
+        <h2 style="font-size:22px">Assistente de atendimento</h2>
+        <div class="grid">
+          <div><label>Nome da assistente</label><input id="aNome"></div>
+          <div><label>Jeito de falar</label><input id="aTom" placeholder="cordial, objetiva, sem gírias"></div>
+        </div>
+        <label>Regras (uma por linha)</label>
+        <textarea id="aRegras" rows="4"></textarea>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:16px"><h3 style="font-size:18px">Perguntas frequentes</h3><button style="margin-left:auto" id="bAddFaq">+ Pergunta</button></div>
+        <div id="listaFaq"></div>
+        <div class="acoes"><button class="pri" id="bSalvaAt">Salvar atendimento</button></div>
+        <div data-msg></div>
+      </div>
+    </div>
+
+    <div data-painel="equipe" hidden>
+      <div class="card">
+        <h2 style="font-size:22px">Equipe</h2>
+        <p class="muted" style="margin:4px 0 0">Quem entra no painel e quem recebe cada aviso. Comercial: orçamento, preço, contrato, pagamento. Técnico: execução, entrega, assistência.</p>
+        <div id="listaEquipe" style="margin-top:8px"></div>
+        <form id="fMembro" class="rep">
+          <div class="grid">
+            <div><label>Nome</label><input name="nome" required></div>
+            <div><label>E-mail (login)</label><input name="email" type="email" required></div>
+            <div><label>WhatsApp</label><input name="whatsapp" placeholder="27999999999"></div>
+            <div><label>Papel</label><select name="papel"><option value="equipe">Equipe</option><option value="dono">Dono (pode editar tudo)</option></select></div>
+          </div>
+          <label>Recebe avisos de</label>
+          <div style="display:flex;gap:16px"><label style="text-transform:none;font-weight:500;margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" name="t_comercial" style="width:auto"> Comercial</label>
+          <label style="text-transform:none;font-weight:500;margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" name="t_tecnico" style="width:auto"> Técnico</label></div>
+          <div class="acoes"><button class="pri" type="submit">Adicionar à equipe</button></div>
+        </form>
+        <div data-msg></div>
+      </div>
+    </div>
+
+    <div data-painel="plano" hidden>
+      <div class="card">
+        <h2 style="font-size:22px">Plano e módulos</h2>
+        <p class="muted" style="margin:4px 0 0">Só a plataforma vê e altera esta parte.</p>
+        <label>Situação</label>
+        <select id="pSituacao"><option value="implantacao">Em implantação</option><option value="ativa">Ativa</option><option value="pausada">Pausada (atendimento e painel param)</option><option value="encerrada">Encerrada</option></select>
+        <label>Módulos ligados</label>
+        <div class="grid" id="pMods"></div>
+        <label style="display:flex;gap:6px;align-items:center;text-transform:none;font-weight:500"><input type="checkbox" id="pDemo" style="width:auto"> Empresa de demonstração</label>
+        <div class="acoes"><button class="pri" id="bSalvaPlano">Salvar</button></div>
+        <div data-msg></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const SB_URL = 'https://rqirrrvtihndfjlmkija.supabase.co';
+const SB_KEY = 'sb_publishable_FOdwowNJ6Avzajvg256zkA_fyS2yykX';
+const db = supabase.createClient(SB_URL, SB_KEY);
+
+const MODULOS = {atendimento:'Atendimento com IA', agenda:'Agenda e avisos', orcamento:'Orçamento', contrato:'Contrato', arte:'Arte do produto'};
+const modsLigados = m => Object.keys(MODULOS).filter(k => m?.[k]).map(k => MODULOS[k]);
+const SITU = {implantacao:'Em implantação', ativa:'Ativa', pausada:'Pausada', encerrada:'Encerrada'};
+const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mostra = qual => ['entrar','carregando','plataforma','empresa'].forEach(id => $(id).hidden = id !== qual);
+const aviso = (el, texto, ok = true) => { el.innerHTML = texto ? `<div class="msg ${ok ? 'ok' : 'erro'}">${esc(texto)}</div>` : ''; if (ok && texto) setTimeout(() => el.innerHTML = '', 4000); };
+const fone = s => String(s || '').replace(/\D/g, '');
+const fone55 = s => { const d = fone(s); return d && !d.startsWith('55') && d.length <= 11 ? '55' + d : d; };
+const moeda = v => v == null || v === '' ? 'sob orçamento' : Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+
+let EU = null, ADMIN = false, EMPRESAS = [], EMP = null;
+
+// ---------- entrada ----------
+$('fEntrar').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  const b = e.target.querySelector('button'); b.disabled = true;
+  const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  b.disabled = false;
+  if (error) return aviso($('entrarMsg'), /rate|seconds/i.test(error.message) ? 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' : 'Não foi possível enviar: ' + error.message, false);
+  aviso($('entrarMsg'), 'Pronto! Abra o e-mail que enviamos para ' + email + ' e toque no link para entrar.');
+});
+document.querySelectorAll('[data-sair]').forEach(b => b.onclick = async () => { await db.auth.signOut(); location.hash = ''; location.reload(); });
+
+// ---------- início ----------
+async function iniciar() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return mostra('entrar');
+  EU = session.user;
+  document.querySelectorAll('.quem').forEach(s => s.textContent = EU.email);
+  mostra('carregando');
+  const [{ data: adm }, { data: emps, error }] = await Promise.all([db.rpc('eh_admin'), db.rpc('minhas_empresas')]);
+  if (error) { $('carregando').innerHTML = '<div class="msg erro">Erro ao carregar: ' + esc(error.message) + '</div>'; return; }
+  ADMIN = !!adm; EMPRESAS = emps || [];
+  const alvo = new URLSearchParams(location.search).get('e');
+  if (alvo && EMPRESAS.find(x => x.slug === alvo)) return abrirEmpresa(alvo);
+  if (ADMIN) return abrirPlataforma();
+  if (EMPRESAS.length === 1) return abrirEmpresa(EMPRESAS[0].slug);
+  if (!EMPRESAS.length) { mostra('carregando'); $('carregando').innerHTML = `<div class="card">Este e-mail (${esc(EU.email)}) ainda não tem acesso a nenhuma empresa. Fale com quem te convidou.<div class="acoes"><button data-sair2>Sair</button></div></div>`; document.querySelector('[data-sair2]').onclick = async () => { await db.auth.signOut(); location.reload(); }; return; }
+  abrirPlataforma(); // mais de uma empresa: usa a lista
+}
+
+// ---------- painel da plataforma ----------
+function abrirPlataforma() {
+  history.replaceState(null, '', location.pathname);
+  mostra('plataforma');
+  $('bNova').hidden = !ADMIN;
+  $('contaEmpresas').textContent = EMPRESAS.length + (EMPRESAS.length === 1 ? ' empresa' : ' empresas');
+  $('listaEmpresas').innerHTML = EMPRESAS.length ? EMPRESAS.map(x => `
+    <div class="linha-item">
+      <div class="empresa-card" data-abre="${esc(x.slug)}">
+        <div class="bol" style="background:${esc(x.marca?.cor_principal || '#888')}"></div>
+        <div><b>${esc(x.nome)}</b> ${x.demonstracao ? '<span class="tag">demonstração</span>' : ''}<br>
+        <span class="muted" style="font-size:13px">/${esc(x.slug)} · ${modsLigados(x.modulos).join(' · ') || 'sem módulos'}</span></div>
+      </div>
+      <span class="tag ${esc(x.situacao)}">${esc(SITU[x.situacao] || x.situacao)}</span>
+    </div>`).join('') : '<div class="vazio">Nenhuma empresa ainda.</div>';
+  document.querySelectorAll('[data-abre]').forEach(el => el.onclick = () => abrirEmpresa(el.dataset.abre));
+}
+$('novaMods').innerHTML = Object.entries(MODULOS).map(([k, n]) => `<label style="text-transform:none;font-weight:500;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="mod_${k}" ${k !== 'arte' ? 'checked' : ''} style="width:auto"> ${n}</label>`).join('');
+$('bNova').onclick = () => { $('cNova').hidden = false; $('cNova').scrollIntoView({behavior:'smooth'}); };
+$('bCancelaNova').onclick = () => { $('cNova').hidden = true; $('fNova').reset(); };
+$('fNova').nome.addEventListener('input', e => { const f = $('fNova'); if (!f.slug.dataset.mexeu) f.slug.value = e.target.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); });
+$('fNova').slug.addEventListener('input', e => e.target.dataset.mexeu = 1);
+$('fNova').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, b = f.querySelector('button[type=submit]'); b.disabled = true;
+  const [cidade, uf] = f.cidade.value.split(/\s*[-\/]\s*/);
+  const modulos = Object.fromEntries(Object.keys(MODULOS).map(k => [k, f['mod_' + k].checked]));
+  const { data: emp, error } = await db.from('empresas').insert({
+    slug: f.slug.value.trim(), nome: f.nome.value.trim(), situacao: 'implantacao', modulos,
+    contato: { whatsapp: fone55(f.whatsapp.value), cidade: cidade || '', uf: (uf || '').toUpperCase() },
+    funcionamento: { fuso: 'America/Sao_Paulo', dias: [1,2,3,4,5], abre: '09:00', fecha: '18:00' },
+    marca: { cor_principal: '#2B2A28', cor_secundaria: '#6B6660', cor_acento: '#C9A227', fundo: '#F6F4F0' }
+  }).select().single();
+  if (error) { b.disabled = false; return aviso($('novaMsg'), /duplicate|unique/i.test(error.message) ? 'Esse endereço curto já existe. Escolha outro.' : 'Erro: ' + error.message, false); }
+  const { error: e2 } = await db.from('membros').insert({ empresa_id: emp.id, email: f.dono_email.value.trim().toLowerCase(), nome: f.dono_nome.value.trim(), whatsapp: fone55(f.dono_whats.value), papel: 'dono', times: ['comercial','tecnico'] });
+  b.disabled = false;
+  if (e2) return aviso($('novaMsg'), 'Empresa criada, mas o dono não entrou: ' + e2.message, false);
+  f.reset(); delete f.slug.dataset.mexeu; $('cNova').hidden = true;
+  const { data: emps } = await db.rpc('minhas_empresas'); EMPRESAS = emps || [];
+  abrirEmpresa(emp.slug);
+});
+
+// ---------- empresa ----------
+function aplicaMarca(m = {}) {
+  const r = document.documentElement.style;
+  r.setProperty('--cor', m.cor_principal || '#2B2A28');
+  r.setProperty('--cor2', m.cor_secundaria || '#8A6A4F');
+  r.setProperty('--acento', m.cor_acento || '#D9A441');
+  r.setProperty('--fundo', m.fundo || '#F6F2EC');
+}
+function abrirEmpresa(slug) {
+  EMP = structuredClone(EMPRESAS.find(x => x.slug === slug));
+  if (!EMP) return abrirPlataforma();
+  history.replaceState(null, '', location.pathname + '?e=' + encodeURIComponent(slug));
+  aplicaMarca(EMP.marca);
+  document.title = EMP.nome + ' · Painel';
+  $('eNome').textContent = EMP.nome;
+  $('eSub').textContent = (SITU[EMP.situacao] || EMP.situacao) + (EMP.demonstracao ? ' · demonstração' : '');
+  $('eLogo').innerHTML = EMP.marca?.logo ? `<img src="${esc(EMP.marca.logo)}" alt="">` : esc(EMP.nome.trim()[0] || '?');
+  $('bVoltar').hidden = !(ADMIN || EMPRESAS.length > 1);
+  document.querySelectorAll('[data-admin]').forEach(el => el.hidden = !ADMIN);
+  mostra('empresa');
+  trocaAba('inicio');
+  preencheTudo();
+}
+$('bVoltar').onclick = () => { aplicaMarca(); document.title = 'Painel'; abrirPlataforma(); };
+function trocaAba(aba) {
+  document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
+  document.querySelectorAll('[data-painel]').forEach(p => p.hidden = p.dataset.painel !== aba);
+  if (aba === 'equipe') carregaEquipe();
+}
+document.querySelectorAll('#abas button').forEach(b => b.onclick = () => trocaAba(b.dataset.aba));
+
+function preencheTudo() {
+  const c = EMP.contato || {}, fu = EMP.funcionamento || {}, m = EMP.marca || {}, at = EMP.atendimento || {};
+  const primeiro = (EU.user_metadata?.name || '').split(' ')[0];
+  $('olaTitulo').textContent = 'Olá' + (primeiro ? ', ' + primeiro : '') + '!';
+  $('olaTexto').textContent = EMP.situacao === 'implantacao' ? 'Sua conta está em implantação. Complete a ficha, os serviços e a equipe para ligar o atendimento.' : EMP.situacao === 'pausada' ? 'Esta conta está pausada. Fale com a plataforma para reativar.' : 'Tudo pronto por aqui. Use as abas acima para ajustar o que precisar.';
+  const passos = [
+    ['Ficha da empresa', !!(c.whatsapp && (c.cidade || c.endereco)), 'ficha'],
+    ['Serviços', (EMP.catalogo || []).length > 0, 'catalogo'],
+    ['Atendimento', (at.perguntas_frequentes || []).length > 0, 'atendimento'],
+    ['Equipe', null, 'equipe']
+  ];
+  $('resumo').innerHTML = passos.map(([n, ok, aba]) => `<div class="card" style="margin:0;cursor:pointer" data-ir="${aba}"><div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">${n}</div><div style="font-size:18px;margin-top:4px">${ok === null ? 'Ver equipe →' : ok ? '✓ Preenchido' : 'Falta preencher →'}</div></div>`).join('')
+    + `<div class="card" style="margin:0"><div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Módulos</div><div style="margin-top:4px">${modsLigados(EMP.modulos).join('<br>') || 'nenhum'}</div></div>`;
+  document.querySelectorAll('[data-ir]').forEach(el => el.onclick = () => trocaAba(el.dataset.ir));
+
+  const f = $('fFicha');
+  f.nome.value = EMP.nome || ''; f.razao_social.value = EMP.razao_social || ''; f.documento.value = EMP.documento || '';
+  ['whatsapp','email','instagram','site','endereco','cidade','uf'].forEach(k => f['c_' + k].value = c[k] || '');
+  f.f_abre.value = fu.abre || ''; f.f_fecha.value = fu.fecha || ''; f.f_sabado_fecha.value = fu.sabado_fecha || '';
+  f.m_logo.value = m.logo || '';
+  f.m_cor_principal.value = m.cor_principal || '#2B2A28'; f.m_cor_secundaria.value = m.cor_secundaria || '#8A6A4F';
+  f.m_cor_acento.value = m.cor_acento || '#D9A441'; f.m_fundo.value = m.fundo || '#F6F2EC';
+  const dias = fu.dias || [1,2,3,4,5];
+  $('dias').innerHTML = DIAS.map((d, i) => `<label style="text-transform:none;font-weight:500;margin:0;display:flex;gap:5px;align-items:center;border:1px solid var(--linha);border-radius:99px;padding:5px 11px;background:#fff"><input type="checkbox" data-dia="${i}" ${dias.includes(i) ? 'checked' : ''} style="width:auto"> ${d}</label>`).join('');
+
+  desenhaServ();
+  $('aNome').value = at.nome_assistente || ''; $('aTom').value = at.tom || '';
+  $('aRegras').value = (at.regras || []).join('\n');
+  desenhaFaq();
+
+  $('pSituacao').value = EMP.situacao; $('pDemo').checked = !!EMP.demonstracao;
+  $('pMods').innerHTML = Object.entries(MODULOS).map(([k, n]) => `<label style="text-transform:none;font-weight:500;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-mod="${k}" ${EMP.modulos?.[k] ? 'checked' : ''} style="width:auto"> ${n}</label>`).join('');
+}
+
+async function salva(campos, msgEl) {
+  const { data, error } = await db.from('empresas').update(campos).eq('id', EMP.id).select().single();
+  if (error) return aviso(msgEl, 'Não salvou: ' + error.message, false), false;
+  Object.assign(EMP, data);
+  const i = EMPRESAS.findIndex(x => x.id === EMP.id); if (i >= 0) EMPRESAS[i] = structuredClone(EMP);
+  aviso(msgEl, 'Salvo.');
+  return true;
+}
+
+$('fFicha').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  const contato = { ...(EMP.contato || {}) };
+  ['email','instagram','site','endereco','cidade'].forEach(k => contato[k] = f['c_' + k].value.trim());
+  contato.whatsapp = fone55(f.c_whatsapp.value); contato.uf = f.c_uf.value.trim().toUpperCase();
+  const funcionamento = { ...(EMP.funcionamento || {}), abre: f.f_abre.value, fecha: f.f_fecha.value, sabado_fecha: f.f_sabado_fecha.value,
+    dias: [...document.querySelectorAll('[data-dia]')].filter(x => x.checked).map(x => +x.dataset.dia) };
+  const marca = { ...(EMP.marca || {}), logo: f.m_logo.value.trim(), cor_principal: f.m_cor_principal.value, cor_secundaria: f.m_cor_secundaria.value, cor_acento: f.m_cor_acento.value, fundo: f.m_fundo.value };
+  if (await salva({ nome: f.nome.value.trim(), razao_social: f.razao_social.value.trim(), documento: f.documento.value.trim(), contato, funcionamento, marca }, f.querySelector('[data-msg]'))) {
+    aplicaMarca(EMP.marca); $('eNome').textContent = EMP.nome;
+    $('eLogo').innerHTML = EMP.marca?.logo ? `<img src="${esc(EMP.marca.logo)}" alt="">` : esc(EMP.nome.trim()[0] || '?');
+    preencheTudo(); trocaAba('ficha');
+  }
+});
+
+// serviços
+function desenhaServ() {
+  const L = EMP.catalogo || [];
+  $('listaServ').innerHTML = L.length ? L.map((s, i) => `
+    <div class="rep" data-serv="${i}">
+      <div class="grid">
+        <div style="grid-column:span 2"><label>Nome</label><input data-k="nome" value="${esc(s.nome)}"></div>
+        <div><label>Preço (vazio = sob orçamento)</label><input data-k="preco" type="number" step="0.01" min="0" value="${s.preco ?? ''}"></div>
+        <div><label>Unidade</label><input data-k="unidade" value="${esc(s.unidade)}" placeholder="visita, mês, unidade…"></div>
+      </div>
+      <label>Descrição</label><textarea data-k="descricao" rows="2">${esc(s.descricao)}</textarea>
+      <div style="display:flex;gap:16px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <label style="text-transform:none;font-weight:500;margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-k="agenda" ${s.agenda ? 'checked' : ''} style="width:auto"> Pode ser agendado</label>
+        <label style="text-transform:none;font-weight:500;margin:0;display:flex;gap:6px;align-items:center">Duração (min) <input data-k="duracao_min" type="number" min="15" step="15" value="${s.duracao_min ?? ''}" style="width:90px"></label>
+        <button class="leve" style="margin-left:auto" data-tira="${i}">Remover</button>
+      </div>
+    </div>`).join('') : '<div class="vazio">Nenhum serviço ainda.</div>';
+  document.querySelectorAll('[data-tira]').forEach(b => b.onclick = () => { leServ(); EMP.catalogo.splice(+b.dataset.tira, 1); desenhaServ(); });
+}
+function leServ() {
+  EMP.catalogo = [...document.querySelectorAll('[data-serv]')].map((el, i) => {
+    const g = k => el.querySelector(`[data-k="${k}"]`);
+    const antigo = (EMP.catalogo || [])[i] || {};
+    const nome = g('nome').value.trim();
+    return { ...antigo, id: antigo.id || nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'servico-' + (i + 1),
+      nome, descricao: g('descricao').value.trim(), unidade: g('unidade').value.trim(),
+      preco: g('preco').value === '' ? null : Number(g('preco').value),
+      agenda: g('agenda').checked, duracao_min: g('duracao_min').value ? Number(g('duracao_min').value) : undefined };
+  }).filter(s => s.nome);
+}
+$('bAddServ').onclick = () => { leServ(); (EMP.catalogo = EMP.catalogo || []).push({ nome: '', descricao: '', preco: null, unidade: '' }); desenhaServ(); document.querySelector('[data-serv]:last-child input')?.focus(); };
+$('bSalvaServ').onclick = async () => { leServ(); if (await salva({ catalogo: EMP.catalogo }, $('bSalvaServ').closest('.card').querySelector('[data-msg]'))) { desenhaServ(); preencheTudo(); trocaAba('catalogo'); } };
+
+// atendimento
+function desenhaFaq() {
+  const L = EMP.atendimento?.perguntas_frequentes || [];
+  $('listaFaq').innerHTML = L.length ? L.map((q, i) => `
+    <div class="rep" data-faq="${i}">
+      <label>Pergunta</label><input data-k="p" value="${esc(q.p)}">
+      <label>Resposta</label><textarea data-k="r" rows="2">${esc(q.r)}</textarea>
+      <div style="text-align:right"><button class="leve" data-tirafaq="${i}">Remover</button></div>
+    </div>`).join('') : '<div class="vazio">Nenhuma pergunta ainda.</div>';
+  document.querySelectorAll('[data-tirafaq]').forEach(b => b.onclick = () => { leAt(); EMP.atendimento.perguntas_frequentes.splice(+b.dataset.tirafaq, 1); desenhaFaq(); });
+}
+function leAt() {
+  EMP.atendimento = { ...(EMP.atendimento || {}), nome_assistente: $('aNome').value.trim(), tom: $('aTom').value.trim(),
+    regras: $('aRegras').value.split('\n').map(s => s.trim()).filter(Boolean),
+    perguntas_frequentes: [...document.querySelectorAll('[data-faq]')].map(el => ({ p: el.querySelector('[data-k=p]').value.trim(), r: el.querySelector('[data-k=r]').value.trim() })).filter(q => q.p || q.r) };
+}
+$('bAddFaq').onclick = () => { leAt(); EMP.atendimento.perguntas_frequentes.push({ p: '', r: '' }); desenhaFaq(); document.querySelector('[data-faq]:last-child input')?.focus(); };
+$('bSalvaAt').onclick = async () => { leAt(); if (await salva({ atendimento: EMP.atendimento }, $('bSalvaAt').closest('.card').querySelector('[data-msg]'))) { desenhaFaq(); preencheTudo(); trocaAba('atendimento'); } };
+
+// equipe
+async function carregaEquipe() {
+  const el = $('listaEquipe'); el.innerHTML = '<div class="muted">Carregando…</div>';
+  const { data, error } = await db.from('membros').select('*').eq('empresa_id', EMP.id).order('papel').order('nome');
+  if (error) return el.innerHTML = '<div class="msg erro">' + esc(error.message) + '</div>';
+  el.innerHTML = data.length ? data.map(m => `
+    <div class="linha-item">
+      <div><b>${esc(m.nome)}</b> <span class="tag">${m.papel === 'dono' ? 'dono' : 'equipe'}</span> ${m.ativo ? '' : '<span class="tag pausada">sem acesso</span>'}<br>
+      <span class="muted" style="font-size:13px">${esc(m.email)}${m.whatsapp ? ' · ' + esc(m.whatsapp) : ''}${m.times?.length ? ' · avisos: ' + m.times.join(', ') : ''}</span></div>
+      <div style="display:flex;gap:4px">${m.email.toLowerCase() === EU.email.toLowerCase() ? '<span class="muted" style="font-size:13px">você</span>' :
+        `<button class="leve" data-ativa="${esc(m.email)}" data-v="${m.ativo ? 0 : 1}">${m.ativo ? 'Tirar acesso' : 'Devolver acesso'}</button><button class="leve" data-remove="${esc(m.email)}">Remover</button>`}</div>
+    </div>`).join('') : '<div class="vazio">Ninguém na equipe ainda.</div>';
+  const msg = $('fMembro').parentElement.querySelector('[data-msg]');
+  el.querySelectorAll('[data-ativa]').forEach(b => b.onclick = async () => {
+    const { error } = await db.from('membros').update({ ativo: b.dataset.v === '1' }).eq('empresa_id', EMP.id).eq('email', b.dataset.ativa);
+    error ? aviso(msg, error.message, false) : carregaEquipe();
+  });
+  el.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
+    if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Confirmar remoção'; return; }
+    const { error } = await db.from('membros').delete().eq('empresa_id', EMP.id).eq('email', b.dataset.remove);
+    error ? aviso(msg, error.message, false) : carregaEquipe();
+  });
+}
+$('fMembro').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, msg = f.parentElement.querySelector('[data-msg]');
+  const times = [f.t_comercial.checked && 'comercial', f.t_tecnico.checked && 'tecnico'].filter(Boolean);
+  const { error } = await db.from('membros').insert({ empresa_id: EMP.id, nome: f.nome.value.trim(), email: f.email.value.trim().toLowerCase(), whatsapp: fone55(f.whatsapp.value), papel: f.papel.value, times });
+  if (error) return aviso(msg, /duplicate|unique/i.test(error.message) ? 'Esse e-mail já está na equipe.' : 'Não adicionou: ' + error.message, false);
+  f.reset(); aviso(msg, 'Adicionado. A pessoa entra pelo endereço do painel com esse e-mail.'); carregaEquipe();
+});
+
+// plano (só plataforma)
+$('bSalvaPlano').onclick = async () => {
+  const modulos = Object.fromEntries([...document.querySelectorAll('[data-mod]')].map(x => [x.dataset.mod, x.checked]));
+  if (await salva({ situacao: $('pSituacao').value, demonstracao: $('pDemo').checked, modulos }, $('bSalvaPlano').closest('.card').querySelector('[data-msg]'))) {
+    $('eSub').textContent = (SITU[EMP.situacao] || EMP.situacao) + (EMP.demonstracao ? ' · demonstração' : ''); preencheTudo(); trocaAba('plano');
+  }
+};
+
+db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !EU) iniciar(); });
+iniciar();
+</script>
+</body>
+</html>
